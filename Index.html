@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stacks — Reading Tracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --ink:#1F2D24;--ink-light:#2E3F32;
+  --forest:#2F4A38;--moss:#5C7A5E;--sage:#A9BDA3;
+  --paper:#F6F2E9;--paper-card:#FCFAF3;
+  --gold:#B98A3E;--gold-light:#D9B36B;
+  --rust:#A14B3C;
+  --text:#1F2D24;--text-muted:#5C6A5E;--text-light:#8B9A85;
+  --line:#DDD6C2;
+  --radius:10px;
+}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  background:var(--paper);
+  color:var(--text);
+  min-height:100vh;
+  line-height:1.6;
+}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:600;}
+
+header{
+  background:var(--forest);
+  color:var(--paper);
+  padding:36px 24px 30px;
+  position:relative;
+}
+header .wrap{max-width:960px;margin:0 auto;}
+header h1{font-size:32px;letter-spacing:-0.3px;}
+header h1 span{color:var(--gold-light);font-style:italic;}
+header p{color:var(--sage);font-size:14px;margin-top:6px;}
+
+main{max-width:960px;margin:0 auto;padding:32px 24px 80px;}
+
+/* ── Add Book Form ───────────────────────────────────────── */
+.add-card{
+  background:var(--paper-card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:24px;
+  margin-bottom:32px;
+  box-shadow:0 2px 12px rgba(31,45,36,0.06);
+}
+.add-card h2{font-size:18px;color:var(--forest);margin-bottom:16px;}
+.form-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+.form-row input, .form-row select{
+  flex:1;min-width:140px;
+  padding:10px 12px;
+  border:1.5px solid var(--line);
+  border-radius:6px;
+  font-family:'Inter',sans-serif;font-size:14px;
+  background:var(--paper);color:var(--text);
+  outline:none;transition:border-color 0.2s;
+}
+.form-row input:focus, .form-row select:focus{border-color:var(--gold);}
+.btn{
+  border:none;border-radius:6px;
+  padding:10px 20px;
+  font-family:'Inter',sans-serif;font-size:14px;font-weight:600;
+  cursor:pointer;transition:opacity 0.2s, transform 0.1s;
+}
+.btn:active{transform:translateY(1px);}
+.btn-primary{background:var(--forest);color:var(--paper);}
+.btn-primary:hover{opacity:0.9;}
+#formError{color:var(--rust);font-size:13px;margin-top:6px;min-height:18px;}
+
+/* ── Filter / Search Bar ─────────────────────────────────── */
+.toolbar{
+  display:flex;gap:10px;flex-wrap:wrap;
+  align-items:center;margin-bottom:20px;
+}
+.toolbar input[type="text"]{
+  flex:1;min-width:200px;
+  padding:10px 14px;
+  border:1.5px solid var(--line);border-radius:20px;
+  font-family:'Inter',sans-serif;font-size:14px;
+  background:var(--paper-card);outline:none;
+}
+.toolbar input[type="text"]:focus{border-color:var(--gold);}
+.filter-chip{
+  background:var(--paper-card);
+  border:1.5px solid var(--line);
+  border-radius:20px;padding:8px 16px;
+  font-size:13px;color:var(--text-muted);
+  cursor:pointer;transition:all 0.2s;
+  font-family:'Inter',sans-serif;font-weight:500;
+}
+.filter-chip.active{background:var(--forest);color:var(--paper);border-color:var(--forest);}
+.filter-chip:hover:not(.active){border-color:var(--gold);color:var(--text);}
+
+/* ── Book Shelf (signature element) ──────────────────────── */
+.shelf-label{
+  font-size:12px;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--text-light);margin-bottom:12px;font-weight:600;
+}
+.shelf{display:flex;flex-direction:column;gap:2px;}
+.book-row{
+  background:var(--paper-card);
+  border:1px solid var(--line);
+  border-left:5px solid var(--moss);
+  border-radius:6px;
+  padding:16px 18px;
+  display:flex;align-items:center;gap:16px;
+  transition:box-shadow 0.2s;
+}
+.book-row:hover{box-shadow:0 2px 10px rgba(31,45,36,0.08);}
+.book-row.status-finished{border-left-color:var(--gold);}
+.book-row.status-want-to-read{border-left-color:var(--sage);}
+
+.book-info{flex:1;min-width:0;}
+.book-title{font-family:'Fraunces',serif;font-size:17px;color:var(--ink);font-weight:600;}
+.book-author{font-size:13px;color:var(--text-muted);margin-top:2px;}
+.book-meta{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap;}
+
+.status-badge{
+  font-size:11px;font-weight:600;letter-spacing:0.4px;
+  padding:3px 10px;border-radius:12px;text-transform:uppercase;
+}
+.status-badge.reading{background:#E8EFE3;color:var(--forest);}
+.status-badge.finished{background:#F5E9D0;color:var(--gold);}
+.status-badge.want-to-read{background:#EDEFE9;color:var(--moss);}
+
+.progress-wrap{display:flex;align-items:center;gap:8px;min-width:120px;}
+.progress-bar{
+  flex:1;height:6px;background:var(--line);
+  border-radius:3px;overflow:hidden;
+}
+.progress-fill{height:100%;background:var(--forest);transition:width 0.3s;}
+.progress-text{font-size:11px;color:var(--text-light);white-space:nowrap;}
+
+.stars{font-size:13px;color:var(--gold);letter-spacing:1px;}
+
+.book-actions{display:flex;gap:6px;align-items:center;flex-shrink:0;}
+.status-select{
+  padding:6px 10px;border-radius:6px;
+  border:1.5px solid var(--line);
+  font-family:'Inter',sans-serif;font-size:12px;
+  background:var(--paper);color:var(--text);cursor:pointer;
+}
+.icon-btn{
+  background:none;border:none;cursor:pointer;
+  color:var(--text-light);font-size:15px;padding:4px 8px;
+  border-radius:4px;transition:all 0.15s;
+}
+.icon-btn:hover{color:var(--rust);background:rgba(161,75,60,0.08);}
+
+.empty-state{
+  text-align:center;padding:60px 20px;
+  color:var(--text-light);
+}
+.empty-state .icon{font-size:36px;margin-bottom:10px;}
+.empty-state p{font-size:14px;}
+
+.loading-state{text-align:center;padding:40px;color:var(--text-light);font-size:13px;}
+
+@media (max-width: 640px){
+  .book-row{flex-wrap:wrap;}
+  .book-actions{width:100%;justify-content:space-between;margin-top:8px;}
+}
+
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Stacks<span>.</span></h1>
+    <p>Your reading, tracked. Full-stack, powered by Node.js + SQLite.</p>
+  </div>
+</header>
+
+<main>
+  <div class="add-card">
+    <h2>Add a book</h2>
+    <div class="form-row">
+      <input type="text" id="titleInput" placeholder="Title" aria-label="Book title">
+      <input type="text" id="authorInput" placeholder="Author" aria-label="Author">
+      <select id="statusInput" aria-label="Reading status">
+        <option value="want-to-read">Want to read</option>
+        <option value="reading">Reading</option>
+        <option value="finished">Finished</option>
+      </select>
+      <input type="number" id="pagesInput" placeholder="Total pages (optional)" min="0" aria-label="Total pages">
+      <button class="btn btn-primary" onclick="addBook()">Add book</button>
+    </div>
+    <div id="formError"></div>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="Search by title or author..." oninput="renderBooks()">
+    <button class="filter-chip active" data-filter="all" onclick="setFilter('all', this)">All</button>
+    <button class="filter-chip" data-filter="reading" onclick="setFilter('reading', this)">Reading</button>
+    <button class="filter-chip" data-filter="finished" onclick="setFilter('finished', this)">Finished</button>
+    <button class="filter-chip" data-filter="want-to-read" onclick="setFilter('want-to-read', this)">Want to read</button>
+  </div>
+
+  <div class="shelf-label" id="shelfLabel">Your shelf</div>
+  <div class="shelf" id="bookShelf">
+    <div class="loading-state">Loading your books…</div>
+  </div>
+</main>
+
+<script>
+const API = '/api/books';
+let books = [];
+let currentFilter = 'all';
+
+// ── FETCH & RENDER ────────────────────────────────────────────────────────
+async function fetchBooks() {
+  try {
+    const res = await fetch(API);
+    books = await res.json();
+    renderBooks();
+  } catch (err) {
+    document.getElementById('bookShelf').innerHTML =
+      `<div class="empty-state"><div class="icon">⚠️</div><p>Could not reach the server. Is it running?</p></div>`;
+  }
+}
+
+function renderBooks() {
+  const shelf = document.getElementById('bookShelf');
+  const search = document.getElementById('searchInput').value.trim().toLowerCase();
+
+  let filtered = books.filter(b => {
+    const matchesFilter = currentFilter === 'all' || b.status === currentFilter;
+    const matchesSearch = !search ||
+      b.title.toLowerCase().includes(search) ||
+      b.author.toLowerCase().includes(search);
+    return matchesFilter && matchesSearch;
+  });
+
+  document.getElementById('shelfLabel').textContent =
+    `${filtered.length} book${filtered.length === 1 ? '' : 's'}${currentFilter !== 'all' ? ' · ' + currentFilter.replace('-', ' ') : ''}`;
+
+  if (!filtered.length) {
+    shelf.innerHTML = `<div class="empty-state"><div class="icon">📚</div><p>No books here yet. Add one above to get started.</p></div>`;
+    return;
+  }
+
+  shelf.innerHTML = filtered.map(b => {
+    const progress = b.total_pages > 0 ? Math.min(100, Math.round((b.pages_read / b.total_pages) * 100)) : 0;
+    const starsHtml = b.status === 'finished'
+      ? `<span class="stars">${renderStars(b.rating)}</span>`
+      : '';
+
+    return `
+      <div class="book-row status-${b.status}">
+        <div class="book-info">
+          <div class="book-title">${escHtml(b.title)}</div>
+          <div class="book-author">by ${escHtml(b.author)}</div>
+          <div class="book-meta">
+            <span class="status-badge ${b.status}">${b.status.replace('-', ' ')}</span>
+            ${starsHtml}
+            ${b.total_pages > 0 ? `
+              <div class="progress-wrap">
+                <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+                <span class="progress-text">${b.pages_read}/${b.total_pages}pg</span>
+              </div>` : ''}
+          </div>
+        </div>
+        <div class="book-actions">
+          <select class="status-select" onchange="updateStatus(${b.id}, this.value)">
+            <option value="want-to-read" ${b.status === 'want-to-read' ? 'selected' : ''}>Want to read</option>
+            <option value="reading" ${b.status === 'reading' ? 'selected' : ''}>Reading</option>
+            <option value="finished" ${b.status === 'finished' ? 'selected' : ''}>Finished</option>
+          </select>
+          <button class="icon-btn" onclick="deleteBook(${b.id})" aria-label="Delete ${escHtml(b.title)}" title="Delete">✕</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderStars(rating) {
+  const r = rating || 0;
+  return '★'.repeat(r) + '☆'.repeat(5 - r);
+}
+
+function escHtml(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function setFilter(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderBooks();
+}
+
+// ── API CALLS ─────────────────────────────────────────────────────────────
+async function addBook() {
+  const title = document.getElementById('titleInput').value.trim();
+  const author = document.getElementById('authorInput').value.trim();
+  const status = document.getElementById('statusInput').value;
+  const totalPages = parseInt(document.getElementById('pagesInput').value) || 0;
+  const errEl = document.getElementById('formError');
+
+  if (!title || !author) {
+    errEl.textContent = 'Please enter both a title and an author.';
+    return;
+  }
+  errEl.textContent = '';
+
+  try {
+    const res = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, author, status, total_pages: totalPages })
+    });
+    if (!res.ok) throw new Error('Failed to add book');
+
+    document.getElementById('titleInput').value = '';
+    document.getElementById('authorInput').value = '';
+    document.getElementById('pagesInput').value = '';
+    document.getElementById('statusInput').value = 'want-to-read';
+
+    await fetchBooks();
+  } catch (err) {
+    errEl.textContent = 'Something went wrong adding the book. Please try again.';
+  }
+}
+
+async function updateStatus(id, status) {
+  try {
+    await fetch(`${API}/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    });
+    await fetchBooks();
+  } catch (err) {
+    console.error('Failed to update status', err);
+  }
+}
+
+async function deleteBook(id) {
+  try {
+    await fetch(`${API}/${id}`, { method: 'DELETE' });
+    await fetchBooks();
+  } catch (err) {
+    console.error('Failed to delete book', err);
+  }
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+fetchBooks();
+</script>
+</body>
+</html>
